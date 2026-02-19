@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Monarch System</title>
+
+<style>
+body{
+  margin:0;
+  background:black;
+  color:#00bfff;
+  font-family:Arial, sans-serif;
+  text-align:center;
+}
+
+h1{
+  padding:20px;
+  text-shadow:0 0 15px #00bfff;
+}
+
+.box{
+  background:#0a0a0a;
+  border:1px solid #00bfff;
+  box-shadow:0 0 20px #00bfff40;
+  width:90%;
+  max-width:360px;
+  margin:15px auto;
+  padding:15px;
+  border-radius:12px;
+}
+
+.quest{
+  display:flex;
+  justify-content:space-between;
+  margin:12px 0;
+}
+
+input[type="checkbox"]{
+  width:20px;
+  height:20px;
+}
+
+.stat{
+  margin:8px 0;
+}
+
+.rank{
+  font-weight:bold;
+  font-size:18px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🖤 SHADOW SYSTEM 🖤</h1>
+
+<div class="box">
+<h3>Daily Quest</h3>
+
+<div class="quest">Pushups x100 <input type="checkbox" class="task"></div>
+<div class="quest">Squats x100 <input type="checkbox" class="task"></div>
+<div class="quest">Situps x100 <input type="checkbox" class="task"></div>
+<div class="quest">Run 1KM <input type="checkbox" class="task"></div>
+
+<hr style="border:0.5px solid #00bfff">
+
+<div class="stat">Level: <span id="level">1</span></div>
+<div class="stat">XP: <span id="xp">0</span>/100</div>
+<div class="stat">Rank: <span id="rank" class="rank">E</span></div>
+<div class="stat">Streak: <span id="streak">0</span> Days</div>
+
+</div>
+
+<script>
+const tasks = document.querySelectorAll('.task');
+
+let level = parseInt(localStorage.getItem("level")) || 1;
+let xp = parseInt(localStorage.getItem("xp")) || 0;
+let streak = parseInt(localStorage.getItem("streak")) || 0;
+let lastDate = localStorage.getItem("lastDate");
+
+updateUI();
+checkPenalty();
+
+tasks.forEach(t=>{
+  t.addEventListener("change", checkCompletion);
+});
+
+function checkCompletion(){
+  const allDone = Array.from(tasks).every(t=>t.checked);
+
+  if(allDone){
+    const today = new Date().toDateString();
+
+    if(lastDate){
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate()-1);
+
+      if(new Date(lastDate).toDateString() === yesterday.toDateString()){
+        streak++;
+      } else if(lastDate !== today){
+        streak = 1;
+      }
+    } else {
+      streak = 1;
+    }
+
+    xp += 50;
+
+    if(xp >= 100){
+      level++;
+      xp = xp - 100;
+      alert("⚔ LEVEL UP ⚔");
+    }
+
+    lastDate = today;
+    saveData();
+    updateUI();
+
+    alert("Daily Quest Completed.");
+  }
+}
+
+function checkPenalty(){
+  if(lastDate){
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate()-1);
+
+    if(new Date(lastDate).toDateString() !== yesterday.toDateString()
+       && new Date(lastDate).toDateString() !== new Date().toDateString()){
+      streak = 0;
+      saveData();
+    }
+  }
+}
+
+function getRank(){
+  if(level >= 20) return "S";
+  if(level >= 15) return "A";
+  if(level >= 10) return "B";
+  if(level >= 6) return "C";
+  if(level >= 3) return "D";
+  return "E";
+}
+
+function updateUI(){
+  document.getElementById("level").textContent = level;
+  document.getElementById("xp").textContent = xp;
+  document.getElementById("streak").textContent = streak;
+  document.getElementById("rank").textContent = getRank();
+}
+
+function saveData(){
+  localStorage.setItem("level", level);
+  localStorage.setItem("xp", xp);
+  localStorage.setItem("streak", streak);
+  localStorage.setItem("lastDate", lastDate);
+}
+</script>
+
+</body>
+</html>
+
