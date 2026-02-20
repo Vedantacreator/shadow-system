@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>Shadow System v4</title>
+<title>Shadow Warrior</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#00ffe1">
 
 <style>
 body{
@@ -12,74 +11,88 @@ font-family:Arial;
 background:#000;
 color:white;
 text-align:center;
-overflow-x:hidden;
+overflow:hidden;
 }
-canvas{
+
+/* Digital background */
+body::before{
+content:"";
 position:fixed;
 top:0;
 left:0;
+width:100%;
+height:100%;
+background:linear-gradient(45deg,#001111,#000000,#001a1a);
+background-size:400% 400%;
+animation:bg 8s ease infinite;
 z-index:-1;
 }
+
+@keyframes bg{
+0%{background-position:0% 50%}
+50%{background-position:100% 50%}
+100%{background-position:0% 50%}
+}
+
 .card{
-margin:20px;
+margin:30px;
 padding:20px;
 border-radius:15px;
-background:rgba(0,255,225,0.05);
-border:1px solid #00ffe1;
-box-shadow:0 0 25px #00ffe155;
+background:rgba(0,255,200,0.05);
+border:1px solid #00ffc8;
+box-shadow:0 0 20px #00ffc855;
 }
-h1{color:#00ffe1;}
-.quest{margin:10px;}
-button{
-padding:6px 12px;
-margin-left:5px;
-background:#00ffe1;
-border:none;
-border-radius:8px;
-cursor:pointer;
+
+h1{color:#00ffc8;}
+
+.quest{
+margin:15px;
+font-size:18px;
 }
+
 input[type="checkbox"]{
-transform:scale(1.3);
-margin-right:8px;
+transform:scale(1.4);
+margin-right:10px;
 }
+
 .progress{
 width:80%;
 height:20px;
 background:#111;
-margin:10px auto;
+margin:15px auto;
 border-radius:10px;
 overflow:hidden;
 }
+
 .bar{
 height:100%;
 width:0%;
-background:#00ffe1;
+background:#00ffc8;
 transition:0.4s;
 }
-.hidden{display:none;}
-.small{font-size:12px;color:#aaa;}
 </style>
 </head>
 <body>
 
-<canvas id="bg"></canvas>
-
-<h1>⚡ SHADOW SYSTEM ⚡</h1>
-
-<div id="loginBox" class="card">
-<h3>Enter Your Username</h3>
-<input id="username" placeholder="Username">
-<br><br>
-<button onclick="login()">Start</button>
-</div>
-
-<div id="app" class="hidden">
+<h1>⚡ SHADOW WARRIOR ⚡</h1>
 
 <div class="card">
 
-<div id="questContainer"></div>
+<div class="quest">
+<input type="checkbox"> 💪 100 Pushups
+</div>
 
-<button onclick="addQuest()">➕ Add Quest</button>
+<div class="quest">
+<input type="checkbox"> 🦵 100 Squats
+</div>
+
+<div class="quest">
+<input type="checkbox"> 🔥 100 Situps
+</div>
+
+<div class="quest">
+<input type="checkbox"> 🏃 1 KM Run
+</div>
 
 <hr>
 
@@ -91,208 +104,86 @@ transition:0.4s;
 <div class="bar" id="progressBar"></div>
 </div>
 
-<div id="status" class="small"></div>
-
-<br>
-<button onclick="logout()">Logout</button>
-
 </div>
-</div>
-
-<audio id="levelSound">
-<source src="https://www.soundjay.com/buttons/sounds/button-09.mp3">
-</audio>
 
 <script>
 
-/* ================= USER SYSTEM ================= */
+/* ===== DATA LOAD ===== */
 
-let currentUser=null;
-let userData=null;
+const today = new Date().toISOString().split("T")[0];
 
-function login(){
-const name=document.getElementById("username").value.trim();
-if(!name) return;
-currentUser=name;
-localStorage.setItem("shadowCurrentUser",name);
-loadUser();
-startApp();
+let xp = parseInt(localStorage.getItem("xp")) || 0;
+let level = parseInt(localStorage.getItem("level")) || 1;
+let streak = parseInt(localStorage.getItem("streak")) || 0;
+let lastDate = localStorage.getItem("lastDate") || "";
+let completedToday = localStorage.getItem("completedToday") === "true";
+
+/* ===== DAILY RESET ===== */
+
+if(lastDate !== today){
+if(completedToday === false && lastDate !== ""){
+streak = 0;
+}
+completedToday = false;
+localStorage.setItem("completedToday","false");
+localStorage.setItem("lastDate",today);
 }
 
-function logout(){
-localStorage.removeItem("shadowCurrentUser");
-location.reload();
-}
+/* ===== UI ===== */
 
-function startApp(){
-document.getElementById("loginBox").classList.add("hidden");
-document.getElementById("app").classList.remove("hidden");
-}
-
-function loadUser(){
-const saved=localStorage.getItem("user_"+currentUser);
-if(saved){
-userData=JSON.parse(saved);
-}else{
-userData={
-quests:["Workout","Study","Meditation","Skill Practice"],
-xp:0,
-level:1,
-streak:0,
-lastDate:"",
-completedToday:false
-};
-saveUser();
-}
-checkDailyReset();
-}
-
-function saveUser(){
-localStorage.setItem("user_"+currentUser,JSON.stringify(userData));
-}
-
-/* ================= DAILY RESET ================= */
-
-function checkDailyReset(){
-const today=new Date().toISOString().split("T")[0];
-
-if(userData.lastDate!==today){
-if(userData.completedToday===false && userData.lastDate!==""){
-userData.streak=0;
-}
-userData.completedToday=false;
-userData.lastDate=today;
-saveUser();
-}
-}
-
-/* ================= QUEST SYSTEM ================= */
-
-function renderQuests(){
-const container=document.getElementById("questContainer");
-container.innerHTML="";
-userData.quests.forEach((q,i)=>{
-container.innerHTML+=`
-<div class="quest">
-<input type="checkbox" ${userData.completedToday?"disabled":""} onchange="checkComplete()">
-${q}
-<button onclick="editQuest(${i})">✏</button>
-<button onclick="deleteQuest(${i})">❌</button>
-</div>`;
-});
-}
-
-function addQuest(){
-const q=prompt("New Quest:");
-if(q){
-userData.quests.push(q);
-saveUser();
-renderQuests();
-}
-}
-
-function editQuest(i){
-const q=prompt("Edit Quest:",userData.quests[i]);
-if(q){
-userData.quests[i]=q;
-saveUser();
-renderQuests();
-}
-}
-
-function deleteQuest(i){
-userData.quests.splice(i,1);
-saveUser();
-renderQuests();
-}
-
-/* ================= XP SYSTEM ================= */
+const checkboxes = document.querySelectorAll("input[type='checkbox']");
+const xpText = document.getElementById("xp");
+const levelText = document.getElementById("level");
+const streakText = document.getElementById("streak");
+const progressBar = document.getElementById("progressBar");
 
 function updateUI(){
-document.getElementById("xp").innerText=userData.xp;
-document.getElementById("level").innerText=userData.level;
-document.getElementById("streak").innerText=userData.streak;
-document.getElementById("progressBar").style.width=(userData.xp%100)+"%";
+xpText.innerText = xp;
+levelText.innerText = level;
+streakText.innerText = streak;
+progressBar.style.width = (xp % 300) / 3 + "%";
 }
 
-function checkComplete(){
-if(userData.completedToday) return;
+function lockSystem(){
+checkboxes.forEach(cb => cb.disabled = true);
+}
 
-const allChecked=[...document.querySelectorAll("input[type='checkbox']")]
-.every(cb=>cb.checked);
+if(completedToday){
+lockSystem();
+}
+
+/* ===== COMPLETE CHECK ===== */
+
+checkboxes.forEach(box=>{
+box.addEventListener("change",()=>{
+if(completedToday) return;
+
+const allChecked = [...checkboxes].every(cb=>cb.checked);
 
 if(allChecked){
-userData.completedToday=true;
-userData.xp+=50;
-userData.streak+=1;
+completedToday = true;
+xp += 100;
+streak += 1;
 
-if(userData.xp>=userData.level*200){
-userData.level++;
-document.getElementById("levelSound").play();
-alert("LEVEL UP!");
+if(xp >= level * 300){
+level++;
+alert("⚔ LEVEL UP!");
 }
 
-saveUser();
+localStorage.setItem("xp",xp);
+localStorage.setItem("level",level);
+localStorage.setItem("streak",streak);
+localStorage.setItem("completedToday","true");
+
 updateUI();
-renderQuests();
+lockSystem();
 }
-}
-
-/* ================= NOTIFICATION ================= */
-
-if(Notification.permission!=="granted"){
-Notification.requestPermission();
-}
-
-setInterval(()=>{
-const now=new Date();
-if(now.getHours()===18 && now.getMinutes()===0){
-new Notification("⚡ Complete your daily Shadow Quest");
-}
-},60000);
-
-/* ================= PARTICLE BACKGROUND ================= */
-
-const canvas=document.getElementById("bg");
-const ctx=canvas.getContext("2d");
-canvas.width=window.innerWidth;
-canvas.height=window.innerHeight;
-
-let particles=[];
-for(let i=0;i<150;i++){
-particles.push({
-x:Math.random()*canvas.width,
-y:Math.random()*canvas.height,
-size:2,
-speed:0.7+Math.random()
 });
-}
-
-function animate(){
-ctx.clearRect(0,0,canvas.width,canvas.height);
-ctx.fillStyle="#00ffe1";
-particles.forEach(p=>{
-p.y+=p.speed;
-if(p.y>canvas.height) p.y=0;
-ctx.fillRect(p.x,p.y,p.size,p.size);
 });
-requestAnimationFrame(animate);
-}
-animate();
 
-/* ================= INIT ================= */
-
-const savedUser=localStorage.getItem("shadowCurrentUser");
-if(savedUser){
-currentUser=savedUser;
-loadUser();
-startApp();
-renderQuests();
 updateUI();
-}
 
 </script>
+
 </body>
 </html>
-
-
